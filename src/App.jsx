@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ClientCard from "./components/ClientCard.jsx";
+
 const initialClients = [
   {
     id: "1",
@@ -20,22 +21,54 @@ const initialClients = [
     active: true,
   },
 ];
+
 export default function App() {
   const [clients, setClients] = useState(initialClients);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [query, setQuery] = useState("");
+  const [onlyActive, setOnlyActive] = useState(false); 
 
-  // TODO 1: проверка полей и добавление нового клиента
+
   const handleAdd = (event) => {
     event.preventDefault();
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName || !trimmedEmail) {
+      return;
+    }
+
+    const newClient = {
+      id: String(Date.now()),
+      name: trimmedName,
+      email: trimmedEmail,
+      active: true,
+    };
+
+    setClients((prevClients) => [...prevClients, newClient]);
+    setName("");
+    setEmail("");
   };
-  // TODO 2: удаление клиента по id через filter
-  const handleRemove = (id) => {};
-  // TODO 3: изменение статуса через map и новый объект
-  const toggleStatus = (id) => {};
-  // TODO 4: поиск по имени через filter и includes
-  const visibleClients = clients;
+  const handleRemove = (id) => {
+    setClients((prevClients) => prevClients.filter((client) => client.id !== id));
+  };
+  const toggleStatus = (id) => {
+    setClients((prevClients) =>
+      prevClients.map((client) =>
+        client.id === id ? { ...client, active: !client.active } : client
+      )
+    );
+  };
+  const visibleClients = clients.filter((client) => {
+    const matchesQuery = client.name
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
+    const matchesActive = !onlyActive || client.active;
+
+    return matchesQuery && matchesActive;
+  });
 
   return (
     <main className="shell">
@@ -44,6 +77,7 @@ export default function App() {
       <p className="lead">
         Добавляйте клиентов, ищите по имени и управляйте статусом.
       </p>
+
       <section className="panel">
         <h2>Новый клиент</h2>
         <form className="form-grid" onSubmit={handleAdd}>
@@ -56,6 +90,7 @@ export default function App() {
               placeholder="Фамилия Имя"
             />
           </div>
+
           <div className="field">
             <label htmlFor="clientEmail">Email</label>
             <input
@@ -66,8 +101,10 @@ export default function App() {
               placeholder="client@example.com"
             />
           </div>
+
           <button type="submit">Добавить</button>
         </form>
+
         <div className="toolbar" style={{ marginTop: 26 }}>
           <div className="field" style={{ flex: 1, minWidth: 220 }}>
             <label htmlFor="search">Поиск по имени</label>
@@ -78,8 +115,25 @@ export default function App() {
               placeholder="Начните вводить имя"
             />
           </div>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              cursor: "pointer",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={onlyActive}
+              onChange={(e) => setOnlyActive(e.target.checked)}
+            />
+            Только активные
+          </label>
+
           <span className="pill">Всего клиентов: {clients.length}</span>
         </div>
+
         <div aria-live="polite">
           {visibleClients.length === 0 ? (
             <p className="muted">Ничего не найдено</p>
